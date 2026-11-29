@@ -466,4 +466,19 @@ var _fr4=fuRow;fuRow=function(c){var o=_fr4(c).replace(/<span class="bd a">จ�
  o=o.replace('<span>ล่าสุด: ','<span>ติดต่อครั้งแรก: '+(first?fd(first):'ยังไม่ได้ติดต่อ')+'</span><span>ล่าสุด: ');
  if(c.exp){var d=Math.max(0,Math.ceil((new Date(c.exp+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5));o=o.replace('<span class="sp"></span><button class="bt s p" onclick="logM(','<span class="bd a">จะลบอัตโนมัติ '+fd(c.exp)+' (อีก '+d+' วัน)</span><span class="sp"></span><button class="bt s p" onclick="logM(')}return o};
 render();
+</script><script>
+/* ===== v14: แยกแท็บ แคมเปญ / กระดานงาน + ค้นหา + แยก Influencer ตาม Part ===== */
+var CT={tab:1,q:''},IP={tab:''};
+var _vc2=vCamp;
+function campFiltered(){var all=S.camp,q=CT.q.toLowerCase();S.camp=all.filter(function(m){return m.part==CT.tab&&(!q||(m.name+' '+(m.brand||'')).toLowerCase().indexOf(q)>=0)});try{return _vc2()}finally{S.camp=all}}
+function campList(){var h0=campFiltered(),i=h0.indexOf('</div>')+6,body=h0.slice(i);if(body.indexOf('class="empty"')>=0)body='<div class="empty">'+(CT.q?'ไม่พบแคมเปญที่ค้นหา':CT.tab==1?'ยังไม่มีแคมเปญ PART 1':'ยังไม่มีงานในกระดาน (PART 2)')+'</div>';return {head:h0.slice(0,i),body:body}}
+vCamp=function(){var r=campList(),c1=S.camp.filter(function(m){return m.part==1}).length,c2=S.camp.filter(function(m){return m.part==2}).length;
+ return r.head+'<div class="row" style="margin-bottom:10px;gap:6px"><button class="bt'+(CT.tab==1?' p':'')+'" onclick="CT.tab=1;render()">แคมเปญ · PART 1 ('+c1+')</button><button class="bt'+(CT.tab==2?' p':'')+'" onclick="CT.tab=2;render()">กระดานงาน · PART 2 ('+c2+')</button></div><div class="bar"><input placeholder="ค้นหาชื่อแคมเปญ / แบรนด์" value="'+h(CT.q)+'" oninput="CT.q=this.value;$(\'#cl\').innerHTML=campList().body"></div><div id="cl">'+r.body+'</div>'};
+var _cm2=campM;campM=function(id){_cm2(id);if(!id){var s=document.getElementById('c_p');if(s&&!s.disabled)s.value=String(CT.tab)}};
+function pmap(){var m={};S.con.forEach(function(c){(m[c.inf]=m[c.inf]||{})[c.part]=1});return m}
+var _ih_i=infHtml;infHtml=function(l){var pm=pmap(),f=l.filter(function(i){var p=pm[i.id]||{};return IP.tab===''?true:IP.tab==='0'?(!p[1]&&!p[2]):!!p[IP.tab]}),o=_ih_i(f);
+ f.forEach(function(i){var p=pm[i.id]||{},b=(p[1]?'<span class="bd b">PART 1</span>':'')+(p[2]?'<span class="bd a">PART 2</span>':'')||'<span class="bd">ยังไม่มีงาน</span>';var mk='<span class="sp"></span><button class="bt s" onclick="infM(\''+i.id+'\')">';o=o.replace(mk,b+mk)});return o};
+var _vi=vInf;vInf=function(){var o=_vi(),pm=pmap(),n={'':S.inf.length,'1':0,'2':0,'0':0};S.inf.forEach(function(i){var p=pm[i.id]||{};if(p[1])n['1']++;if(p[2])n['2']++;if(!p[1]&&!p[2])n['0']++});
+ var tabs=[['','ทั้งหมด'],['1','PART 1'],['2','PART 2'],['0','ยังไม่มีงาน']].map(function(t){return '<button class="bt'+(IP.tab===t[0]?' p':'')+'" onclick="IP.tab=\''+t[0]+'\';render()">'+t[1]+' ('+n[t[0]]+')</button>'}).join('');
+ var k=o.indexOf('</div>')+6;return o.slice(0,k)+'<div class="row" style="margin-bottom:10px;gap:6px">'+tabs+'</div>'+o.slice(k)};
 </script></body></html>
