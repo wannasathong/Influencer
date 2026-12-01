@@ -481,4 +481,23 @@ var _ih_i=infHtml;infHtml=function(l){var pm=pmap(),f=l.filter(function(i){var p
 var _vi=vInf;vInf=function(){var o=_vi(),pm=pmap(),n={'':S.inf.length,'1':0,'2':0,'0':0};S.inf.forEach(function(i){var p=pm[i.id]||{};if(p[1])n['1']++;if(p[2])n['2']++;if(!p[1]&&!p[2])n['0']++});
  var tabs=[['','ทั้งหมด'],['1','PART 1'],['2','PART 2'],['0','ยังไม่มีงาน']].map(function(t){return '<button class="bt'+(IP.tab===t[0]?' p':'')+'" onclick="IP.tab=\''+t[0]+'\';render()">'+t[1]+' ('+n[t[0]]+')</button>'}).join('');
  var k=o.indexOf('</div>')+6;return o.slice(0,k)+'<div class="row" style="margin-bottom:10px;gap:6px">'+tabs+'</div>'+o.slice(k)};
+</script><script>
+/* ===== v15: ปรับรายการสถานะ + เวลาลบอัตโนมัติ ===== */
+P1.splice(0,P1.length,'ยังไม่ได้ติดต่อ','ติดต่อแล้ว','ติดตามแล้ว','ได้รับราคาแล้ว','ยืนยันราคาแล้ว','รอกด Register','Verify แล้ว','ปฏิเสธงาน','ไม่สามารถติดต่อได้');
+P2.splice(0,P2.length,'ยังไม่ได้ติดต่อ','ส่งงานเสนอแล้ว','ติดตามแล้ว','สนใจรับงาน','รอกด Register','Verify แล้ว','ปฏิเสธงาน','ไม่สามารถติดต่อได้');
+CLOSED.splice(0,CLOSED.length,'ปฏิเสธงาน','ไม่สามารถติดต่อได้','Verify แล้ว');
+WAIT.splice(0,WAIT.length,'ติดต่อแล้ว','ส่งงานเสนอแล้ว','ติดตามแล้ว','รอกด Register');
+INTR.splice(0,INTR.length,'ได้รับราคาแล้ว','ยืนยันราคาแล้ว','สนใจรับงาน','รอกด Register','Verify แล้ว');
+COL['รอกด Register']='a';
+var MIG={1:{'รอการตอบกลับ':'ติดต่อแล้ว','กำลังเจรจา':'ได้รับราคาแล้ว'},2:{'รอการตอบกลับ':'ส่งงานเสนอแล้ว','กำลังพิจารณา':'สนใจรับงาน','ยืนยันรับงาน':'รอกด Register'}};
+function expDays(c){var s=c.st;if(s==='ปฏิเสธงาน')return 3;if(s==='ไม่สามารถติดต่อได้')return 5;if(s==='Verify แล้ว')return 7;if(s==='ติดตามแล้ว')return c.part==2?7:14;return 0}
+function sweep(){var t=today(),ch=false,gone={};
+ S.con.forEach(function(c){var mg=MIG[c.part]&&MIG[c.part][c.st];if(mg){c.st=mg;ch=true}if(c.stLast===undefined||c.stLast!==c.st){c.stLast=c.st;c.stAt=t;ch=true}var d=expDays(c),base=(c.last&&c.last>c.stAt)?c.last:c.stAt,e=d?addTo(base,d):'';if((c.exp||'')!==e){if(e)c.exp=e;else delete c.exp;ch=true}});
+ var keep=S.con.filter(function(c){if(c.exp&&c.exp<=t){gone[c.inf]=1;return false}return true});if(keep.length!==S.con.length){S.con=keep;ch=true}
+ var n=S.inf.length;S.inf=S.inf.filter(function(i){return !(gone[i.id]&&!S.con.some(function(c){return c.inf===i.id}))});if(S.inf.length!==n)ch=true;if(ch)save()}
+function stepFor(c){var s=c.st;if(s==='Verify แล้ว')return 3;if(s==='ได้รับราคาแล้ว'||s==='ยืนยันราคาแล้ว'||s==='สนใจรับงาน'||s==='รอกด Register')return 2;return 1}
+function markSent(){var c=TM.c,s=+v('ts')+1;if(s===1&&c.st==='ยังไม่ได้ติดต่อ')c.st=c.part==1?'ติดต่อแล้ว':'ส่งงานเสนอแล้ว';
+ if(s===2&&['Verify แล้ว','ปฏิเสธงาน','ไม่สามารถติดต่อได้'].indexOf(c.st)<0)c.st='รอกด Register';
+ if(v('tp'))c.ch=SN[v('tp')];c.hist.push({d:today(),ch:c.ch,st:c.st,note:'ส่งข้อความขั้นที่ '+s});c.last=today();if(!isClosed(c))c.next=addDays(3);save();closeM();render();toast('บันทึกการส่งแล้ว สถานะ: '+c.st)}
+render();
 </script></body></html>
