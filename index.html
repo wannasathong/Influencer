@@ -500,4 +500,56 @@ function markSent(){var c=TM.c,s=+v('ts')+1;if(s===1&&c.st==='ยังไม่
  if(s===2&&['Verify แล้ว','ปฏิเสธงาน','ไม่สามารถติดต่อได้'].indexOf(c.st)<0)c.st='รอกด Register';
  if(v('tp'))c.ch=SN[v('tp')];c.hist.push({d:today(),ch:c.ch,st:c.st,note:'ส่งข้อความขั้นที่ '+s});c.last=today();if(!isClosed(c))c.next=addDays(3);save();closeM();render();toast('บันทึกการส่งแล้ว สถานะ: '+c.st)}
 render();
+</script><script>
+/* ===== v16: จำคนที่เคย Verify แล้ว ไม่ให้ขึ้นซ้ำในหน้านำเข้า ===== */
+function vfKeys(r){var t=r.f?r.f.tiktok:r.tiktok,k=[];if(!t||(r.gen&&r.gen.tiktok==='clip'))return k;var g=(guessName(t)||'').toLowerCase();if(g)k.push('h:'+g);k.push(norm(t));return k}
+function vfAdd(ks){if(!ks.length)return;S.vf=S.vf||{};if(!S.vf[ks[0]]){S.vf[ks[0]]=today();save()}}
+var _sw=sweep;sweep=function(){S.con.forEach(function(c){if(c.st==='Verify แล้ว'){var i=inf(c.inf);if(i)vfAdd(vfKeys(i))}});_sw()};
+var _af=applyFilter;applyFilter=function(){_af();IMPIN.forEach(function(r){vfAdd(vfKeys(r))})};
+var _dp=doParse;doParse=function(){_dp();var vf=S.vf||{},keep=[],hid=[];IMP.forEach(function(r){if(vfKeys(r).some(function(k){return vf[k]})){r.grp='in';r.sel=false;hid.push(r)}else keep.push(r)});if(hid.length){IMP=keep;IMPIN=IMPIN.concat(hid);toast('ซ่อน '+hid.length+' คนที่เคย Verify แล้ว')}$('#ir').innerHTML=impHtml()};
+function clearVf(){ask('ล้างรายชื่อบัญชีที่เคย Verify ทั้งหมด? คนเหล่านั้นจะกลับมาขึ้นในหน้านำเข้าใหม่',function(){S.vf={};save();impSum()},'ล้าง')}
+var _ih16=impHtml;impHtml=function(){var o=_ih16();if(!o)return o;if(IMPIN.length&&IMP.length&&IMP.every(function(r){return !r.grp}))o=o.replace(' · ต้องทัก 0',' · ยังไม่ได้กรอง '+IMP.length+' คน');var n=Object.keys(S.vf||{}).length;return o+(n?'<div class="mu" style="margin:8px 0">จำไว้แล้วว่าเคย Verify '+n+' บัญชี (จะซ่อนอัตโนมัติครั้งหน้า) <button class="bt s" onclick="clearVf()">ล้าง</button></div>':'')};
+</script><script>
+/* ===== v17: คัดลอก=บันทึกส่งแล้ว + แท็บ Part ในหน้าติดตาม + ซิงค์คลาวด์ ===== */
+var _to4=tplOpen;tplOpen=function(src,m,c,ii){_to4(src,m,c,ii);if(!c)return;var ok=$('#mok');if(!ok)return;var old=ok.onclick;ok.textContent='คัดลอก + บันทึกว่าส่งแล้ว';ok.onclick=function(){old.call(this);markSent()};var b=Array.prototype.find.call(document.querySelectorAll('.md .row button'),function(x){return x.textContent==='บันทึกว่าส่งแล้ว'});if(b)b.textContent='ส่งแล้ว (ไม่ได้คัดลอก)'};
+var _fil=fil;fil=function(){var l=_fil();function g(c){if(isClosed(c))return 3;if(isOver(c))return 0;if(isDue(c))return 1;return 2}return l.sort(function(a,b){var d=g(a)-g(b);return d||((a.next||'9')<(b.next||'9')?-1:1)})};
+var _vf=vFu;vFu=function(){var o=_vf(),v1=S.con.filter(function(c){return inf(c.inf)&&camp(c.camp)}),n={'':v1.length,'1':0,'2':0},d={'':0,'1':0,'2':0};v1.forEach(function(c){n[c.part]++;if(isDue(c)){d[c.part]++;d['']++}});
+ var tabs=[['','ทั้งหมด'],['1','PART 1 · แคมเปญ'],['2','PART 2 · กระดานงาน']].map(function(t){return '<button class="bt'+(String(F.part)===t[0]?' p':'')+'" onclick="F.part=\''+t[0]+'\';render()">'+t[1]+' ('+n[t[0]]+(d[t[0]]?' · ต้องทำ '+d[t[0]]:'')+')</button>'}).join('');
+ var k=o.indexOf('</div>')+6;return o.slice(0,k)+'<div class="row" style="margin-bottom:10px;gap:6px">'+tabs+'</div>'+o.slice(k)};
+/* --- cloud sync (db capability) --- */
+var CLOUD={on:false,uid:'',db:null,hold:false,busy:false,sig:'',last:{},status:'',retry:0,pend:null},KI=40,KC=25,KM=12;
+function hash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h}
+function sig(){return JSON.stringify([S.inf,S.camp,S.con,S.tpl||null,S.sender||'',S.lineLink||'',S.vf||{}])}
+function lsSave(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}}
+function hasData(){return S.inf.length||S.camp.length||S.con.length}
+function pth(n){return 'data/users/'+CLOUD.uid+'/'+n}
+function hhmm(){return new Date().toTimeString().slice(0,5)}
+function chunks(){var o={},i;for(i=0;i*KI<S.inf.length;i++)o['s_inf_'+i]=JSON.stringify(S.inf.slice(i*KI,(i+1)*KI));for(i=0;i*KC<S.con.length;i++)o['s_con_'+i]=JSON.stringify(S.con.slice(i*KC,(i+1)*KC));for(i=0;i*KM<S.camp.length;i++)o['s_camp_'+i]=JSON.stringify(S.camp.slice(i*KM,(i+1)*KM));o.s_misc=JSON.stringify({tpl:S.tpl||null,sender:S.sender||'',lineLink:S.lineLink||''});o.s_vf=JSON.stringify(S.vf||{});return o}
+function cloudBar(){var t=CLOUD.hold?'<span class="bd a">☁ ข้อมูลไม่ตรงกับคลาวด์</span> <button class="bt s" onclick="conflictM()">เลือกข้อมูลที่จะใช้</button>':CLOUD.on?'<span class="mu">☁ '+h(CLOUD.status||'เชื่อมคลาวด์แล้ว')+'</span>':'<span class="mu">☁ ยังไม่เชื่อมคลาวด์ · ข้อมูลอยู่ในเครื่องนี้เท่านั้น</span>';return '<div id="cb" class="row" style="margin-bottom:8px">'+t+'</div>'}
+function cloudStat(){var e=$('#cb');if(e)e.outerHTML=cloudBar()}
+var _rd2=render;render=function(){_rd2();$('#main').insertAdjacentHTML('afterbegin',cloudBar())};
+async function pullCloud(){var m=await CLOUD.db.doc(pth('s_meta')).get();if(!m.exists)return null;var d=m.data(),C={inf:[],con:[],camp:[]},last={},i,rd=async function(n){var s=await CLOUD.db.doc(pth(n)).get();if(!s.exists)return null;last[n]=s.data().j;return JSON.parse(s.data().j)};
+ for(i=0;i<d.ci;i++)C.inf=C.inf.concat((await rd('s_inf_'+i))||[]);for(i=0;i<d.cc;i++)C.con=C.con.concat((await rd('s_con_'+i))||[]);for(i=0;i<d.cm;i++)C.camp=C.camp.concat((await rd('s_camp_'+i))||[]);
+ var mi=(await rd('s_misc'))||{};C.tpl=mi.tpl||undefined;C.sender=mi.sender||'';C.lineLink=mi.lineLink||'';C.vf=(await rd('s_vf'))||{};return {C:C,t:d.t,last:last}}
+async function pushCloud(){if(!CLOUD.on||CLOUD.hold||CLOUD.busy||Date.now()<CLOUD.retry)return;var s=sig();if(s===CLOUD.sig)return;CLOUD.busy=true;cloudStat();
+ try{var ch=chunks(),names=Object.keys(ch),changed=false,T=Date.now(),i;for(i=0;i<names.length;i++){var n=names[i];if(CLOUD.last[n]!==ch[n]){await CLOUD.db.doc(pth(n)).set({j:ch[n]});CLOUD.last[n]=ch[n];changed=true}}
+  var old=Object.keys(CLOUD.last);for(i=0;i<old.length;i++){if(!(old[i] in ch)){await CLOUD.db.doc(pth(old[i])).delete();delete CLOUD.last[old[i]];changed=true}}
+  if(changed||S.cs===undefined){await CLOUD.db.doc(pth('s_meta')).set({t:T,ci:Math.ceil(S.inf.length/KI),cc:Math.ceil(S.con.length/KC),cm:Math.ceil(S.camp.length/KM)});S.cs=T}
+  S.sh=hash(s);CLOUD.sig=s;lsSave();CLOUD.status='ซิงค์แล้ว '+hhmm()}catch(e){CLOUD.retry=Date.now()+15000;CLOUD.status='ซิงค์ไม่สำเร็จ จะลองใหม่'}
+ CLOUD.busy=false;cloudStat()}
+function applyC(C){S.inf=C.inf;S.camp=C.camp;S.con=C.con;if(C.tpl)S.tpl=C.tpl;else delete S.tpl;if(C.sender)S.sender=C.sender;if(C.lineLink)S.lineLink=C.lineLink;S.vf=C.vf||{}}
+function adopt(r){applyC(r.C);S.cs=r.t;CLOUD.on=true;CLOUD.hold=false;CLOUD.last=r.last;CLOUD.sig=sig();S.sh=hash(CLOUD.sig);lsSave();CLOUD.status='ซิงค์แล้ว '+hhmm();render()}
+function mergeInto(r){var B=r.C,cm={},im={};S.camp.forEach(function(m){if(B.camp.some(function(x){return x.id===m.id}))return;var ex=B.camp.find(function(x){return x.name===m.name&&x.part==m.part});if(ex)cm[m.id]=ex.id;else B.camp.push(m)});
+ S.inf.forEach(function(i){if(B.inf.some(function(x){return x.id===i.id}))return;var ks=keysOf(i),ex=B.inf.find(function(x){return keysOf(x).some(function(k){return ks.indexOf(k)>=0})});if(ex)im[i.id]=ex.id;else B.inf.push(i)});
+ S.con.forEach(function(c){var a=im[c.inf]||c.inf,b=cm[c.camp]||c.camp;if(B.con.some(function(x){return x.id===c.id||(x.inf===a&&x.camp===b)}))return;c.inf=a;c.camp=b;B.con.push(c)});
+ B.vf=Object.assign({},B.vf||{},S.vf||{});if(!B.tpl&&S.tpl)B.tpl=S.tpl;if(!B.sender)B.sender=S.sender;if(!B.lineLink)B.lineLink=S.lineLink}
+function resolveC(w){var r=CLOUD.pend;if(!r)return;closeM();if(w==='cloud'){adopt(r)}else{if(w==='merge'){mergeInto(r);applyC(r.C)}CLOUD.on=true;CLOUD.hold=false;CLOUD.last=r.last;S.cs=r.t;CLOUD.sig='';pushCloud()}CLOUD.pend=null;cloudStat();render();toast(w==='cloud'?'ใช้ข้อมูลบนคลาวด์แล้ว':'กำลังอัปโหลดขึ้นคลาวด์')}
+function conflictM(){var r=CLOUD.pend;if(!r)return;var C=r.C;modal('ข้อมูลในเครื่องนี้ไม่ตรงกับคลาวด์','<p class="mu">คลาวด์: '+C.inf.length+' คน · '+C.camp.length+' แคมเปญ · '+C.con.length+' รายการติดตาม<br>เครื่องนี้: '+S.inf.length+' คน · '+S.camp.length+' แคมเปญ · '+S.con.length+' รายการติดตาม</p><div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><button class="bt p" onclick="resolveC(\'merge\')">รวมสองข้อมูลเข้าด้วยกัน (แนะนำ)</button><button class="bt" onclick="resolveC(\'cloud\')">ใช้ข้อมูลบนคลาวด์ (ทิ้งข้อมูลเครื่องนี้)</button><button class="bt d" onclick="resolveC(\'local\')">ใช้ข้อมูลเครื่องนี้ (ทับคลาวด์)</button></div>')}
+async function cloudInit(){try{if(!(window.claude&&claude.use))return;var db=await claude.use('db'),u=await claude.use('user');if(!db||!u)return;var id=await u.id();if(!id)return;CLOUD.db=db;CLOUD.uid=id;var r=await pullCloud();
+  if(!r){CLOUD.on=true;CLOUD.last={};CLOUD.sig=hasData()?'':sig()}else{var same=r.t===S.cs,dirty=S.sh===undefined||hash(sig())!==S.sh;
+   if(same){CLOUD.on=true;CLOUD.last=r.last;CLOUD.sig=dirty?'':sig()}else if(!hasData()||(S.cs!==undefined&&!dirty)){adopt(r)}else{CLOUD.pend=r;CLOUD.hold=true;CLOUD.on=true;conflictM()}}
+  CLOUD.status=CLOUD.status||'เชื่อมคลาวด์แล้ว';cloudStat();
+  db.doc(pth('s_meta')).onSnapshot(function(sn){if(!sn.exists)return;var t=sn.data().t;if(t===S.cs||CLOUD.busy||CLOUD.hold)return;var clean=hash(sig())===S.sh;pullCloud().then(function(rr){if(!rr||rr.t===S.cs||CLOUD.busy)return;if(clean)adopt(rr);else{CLOUD.pend=rr;CLOUD.hold=true;cloudStat();conflictM()}})},function(e){});
+  setInterval(pushCloud,3000);document.addEventListener('visibilitychange',function(){if(document.hidden)pushCloud()})}catch(e){CLOUD.status='เชื่อมคลาวด์ไม่ได้';cloudStat()}}
+render();cloudInit();
 </script></body></html>
