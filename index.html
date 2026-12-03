@@ -624,4 +624,44 @@ function queueShow(){var l=qList();if(!l.length){modal('ไล่ตามที
  +'<div class="row" style="margin-top:12px"><button class="bt p" onclick="QUE.pending=\''+c.id+'\';tplC(\''+c.id+'\')">'+(un?'ส่งข้อความแรก':'ดูข้อความ / ส่ง')+'</button>'+(un?'':'<button class="bt" onclick="qFollow(\''+c.id+'\')">ตามแล้ว (อีก 3 วัน)</button><button class="bt" onclick="qSnooze(\''+c.id+'\')">เลื่อน 1 วัน</button>')+'<button class="bt" onclick="qSkip(\''+c.id+'\')">ข้าม</button><button class="bt d" onclick="qSet(\''+c.id+'\',\'ปฏิเสธงาน\')">ปฏิเสธงาน</button></div>'
  +'<label style="margin-top:12px">เปลี่ยนสถานะ<select onchange="qSet(\''+c.id+'\',this.value)">'+ST(c.part).map(function(s){return '<option'+(s===c.st?' selected':'')+'>'+s+'</option>'}).join('')+'</select></label>';
  modal('ไล่ตามทีละคน',body)}
+</script><script>
+/* ===== v21: ระบบจำคนที่จัดการแล้ว (ไม่ขึ้นซ้ำ) + ปุ่ม 🔖 ===== */
+function vfDel(ks){S.vf=S.vf||{};ks.forEach(function(k){delete S.vf[k];delete S.vf['~'+k];if(S.vfn)delete S.vfn[k]});save()}
+function vfAdd(ks,meta){if(!ks.length)return;S.vf=S.vf||{};S.vfn=S.vfn||{};var t=today(),ch=false;ks.forEach(function(k,n){var kk=n?'~'+k:k;if(!S.vf[kk]){S.vf[kk]=t;ch=true}});if(!S.vfn[ks[0]]||(meta&&meta.n&&!S.vfn[ks[0]].n)){S.vfn[ks[0]]={n:(meta&&meta.n)||'',w:(meta&&meta.w)||'',d:t,k:ks};ch=true}if(ch)save()}
+function vfKeys(r){var f=r.f||r,t=f.tiktok,k=[];if(t&&!(r.gen&&r.gen.tiktok==='clip')){var g=(guessName(t)||'').toLowerCase();if(g)k.push('h:'+g);k.push(norm(t))}
+ ['instagram','facebook','lemon8','line','email'].forEach(function(p){var v=f[p];if(!v)return;if(p==='facebook'&&r.gen&&r.gen.facebook==='name')return;k.push(p==='email'?'mail:'+v.toLowerCase():(/^https?:|\.|\//i.test(v)?norm(v):'line:'+v.toLowerCase().replace(/^@/,'')))});
+ var w=String(r.who||'').toLowerCase().trim();if(w.length>=6)k.push('w:'+w);return k}
+function exInf(r){var ks=keysOf(Object.assign({name:''},r.f||r)),w=String(r.who||'').toLowerCase().trim();return S.inf.find(function(x){return (w.length>=6&&x.who&&String(x.who).toLowerCase().trim()===w)||keysOf(x).some(function(k){return ks.indexOf(k)>=0})})}
+var _mk2=mkInf;mkInf=function(r){var o=_mk2(r);o.who=r.who||'';return o};
+function dismissP(i){var r=IMP.splice(i,1)[0];if(!r)return;vfAdd(vfKeys(r),{n:r.name,w:'กดซ่อน'});r.grp='in';r.sel=false;IMPIN.push(r);impSum();toast('ซ่อนแล้ว · จำไว้ ไม่ขึ้นซ้ำ (ดูรายชื่อที่จำไว้ได้ที่ปุ่ม 🔖)')}
+function moveBack(j){var r=IMPIN.splice(j,1)[0];if(!r)return;vfDel(vfKeys(r));r.grp='need';IMP.push(r);impSum()}
+function applyFilter(){var tx=IMPF.box||'',keys={},hs={},nk=0;(tx.match(URLRE)||[]).forEach(function(u){var c=cleanU(u);keys[norm(c)]=1;nk++;var g=guessName(c);if(g)hs[g.toLowerCase()]=1});
+ tx.replace(URLRE,' ').split(/[\s,;]+/).forEach(function(t){t=t.replace(/^@/,'').trim();if(/^[A-Za-z0-9._]{2,}$/.test(t)){hs[t.toLowerCase()]=1;nk++}});
+ if(!nk){toast('วางลิงก์คนที่ยังไม่ Verify ก่อน');return}
+ var keep=[],inn=[];IMP.forEach(function(r){var t=r.f.tiktok;if(!t||r.gen.tiktok==='clip'){r.grp='notk';keep.push(r);return}var g=(guessName(t)||'').toLowerCase();if(keys[norm(t)]||(g&&hs[g])){r.grp='need';keep.push(r)}else{r.grp='in';r.sel=false;inn.push(r);vfAdd(vfKeys(r),{n:r.name,w:'อยู่ใน Shout แล้ว'})}});
+ IMP=keep;IMPIN=IMPIN.concat(inn);impSum();toast('ต้องทัก '+keep.length+' คน · อยู่ใน Shout แล้ว '+inn.length+' คน')}
+function clearVf(){ask('ล้างรายชื่อคนที่จำไว้ทั้งหมด? คนเหล่านั้นจะกลับมาขึ้นในหน้านำเข้าใหม่',function(){S.vf={};S.vfn={};save();impSum();render()},'ล้าง')}
+var _dp21=doParse;doParse=function(){_dp21();var keep=[],hid=[];IMP.forEach(function(r){if(exInf(r)){r.grp='in';r.sel=false;hid.push(r)}else keep.push(r)});if(hid.length){IMP=keep;IMPIN=IMPIN.concat(hid);toast('ซ่อน '+hid.length+' คนที่มีในระบบแล้ว')}$('#ir').innerHTML=impHtml()};
+var _sw2=sweep;sweep=function(){var b=S.inf.slice();_sw2();b.forEach(function(i){if(!S.inf.some(function(x){return x.id===i.id}))vfAdd(vfKeys(i),{n:i.name,w:'ลบอัตโนมัติ'})})};
+var _ih21=impHtml;impHtml=function(){var o=_ih21();if(!o)return o;return o.replace(/<a class="lk"[^>]*href="">TikTok<\/a>/g,'').replace(/อยู่ใน Shout แล้ว (\d+) คน \(ไม่ต้องทัก ไม่นำเข้า\)/,'ซ่อนไว้ $1 คน (อยู่ใน Shout แล้ว / มีในระบบแล้ว / เคยกดซ่อน · ไม่ขึ้นซ้ำ)').replace(' · อยู่ใน Shout แล้ว ',' · ซ่อนไว้ ')};
+/* รายชื่อที่จำไว้ */
+var MEMQ='';
+function memCount(){return Object.keys(S.vf||{}).filter(function(k){return k.charAt(0)!=='~'}).length}
+function memRows(){var q=MEMQ.toLowerCase(),vn=S.vfn||{},rows=Object.keys(S.vf||{}).filter(function(k){return k.charAt(0)!=='~'}).map(function(k){var e=vn[k]||{};return {k:k,n:e.n||k.replace(/^h:/,'@'),w:e.w||'',d:S.vf[k]}}).filter(function(x){return !q||(x.n+' '+x.w+' '+x.k).toLowerCase().indexOf(q)>=0}).sort(function(a,b){return a.d<b.d?1:-1});
+ return rows.length?rows.slice(0,200).map(function(x){return '<div class="row" style="margin:4px 0"><span class="sp"><b>'+h(x.n)+'</b> <span class="mu">'+h(x.w)+' · '+fd(x.d)+'</span></span><button class="bt s" data-k="'+h(x.k)+'" onclick="memForget(this.dataset.k)">ลืม</button></div>'}).join('')+(rows.length>200?'<div class="mu">แสดง 200 รายการแรก ใช้ช่องค้นหาเพื่อหาเพิ่ม</div>':''):'<div class="empty">ไม่มีรายการ</div>'}
+function memM(){MEMQ='';modal('คนที่จำไว้ (ไม่ขึ้นซ้ำ) '+memCount()+' คน','<input placeholder="ค้นหาชื่อ / ไอดี" oninput="MEMQ=this.value;document.getElementById(\'ml\').innerHTML=memRows()"><div id="ml" style="max-height:50vh;overflow:auto;margin-top:8px">'+memRows()+'</div><div class="row" style="margin-top:8px"><button class="bt s d" onclick="clearVf()">ล้างทั้งหมด</button></div>')}
+function memForget(k){var e=(S.vfn||{})[k];vfDel(e&&e.k?e.k:[k]);var m=document.getElementById('ml');if(m)m.innerHTML=memRows();toast('ลืมแล้ว · ครั้งหน้าจะขึ้นใหม่')}
+var _rd4=render;render=function(){_rd4();var o=document.getElementById('memb');if(o)o.remove();if(V==='imp')document.body.insertAdjacentHTML('beforeend','<button id="memb" class="bt" aria-label="คนที่จำไว้" onclick="memM()" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);right:12px;z-index:8;border-radius:99px;min-height:46px;padding:0 14px;box-shadow:0 2px 10px rgba(122,95,208,.3)">🔖 '+memCount()+'</button>')};
+/* ซิงค์คลาวด์รายชื่อที่จำไว้ (แบ่งเป็นก้อนเล็ก ๆ) */
+var _sg3=sig;sig=function(){return _sg3()+JSON.stringify(S.vfn||null)};
+function vfPack(){var vf=S.vf||{},vn=S.vfn||{},cov={},prim=Object.keys(vf).filter(function(k){return k.charAt(0)!=='~'});
+ var ents=prim.map(function(p){var e=vn[p];if(e&&e.k)e.k.forEach(function(k,n){cov[n?'~'+k:k]=1});else cov[p]=1;return {p:p,d:vf[p],n:e?e.n:'',w:e?e.w:'',k:e&&e.k?e.k:undefined}});
+ return {ents:ents,left:Object.keys(vf).filter(function(k){return !cov[k]}).map(function(k){return [k,vf[k]]})}}
+var _ch2=chunks;chunks=function(){var o=_ch2();delete o.s_vf;var P=vfPack(),i;for(i=0;i*150<P.ents.length;i++)o['s_vfp_'+i]=JSON.stringify(P.ents.slice(i*150,(i+1)*150));o.s_vfx=JSON.stringify(P.left);return o};
+var _pl2=pullCloud;pullCloud=async function(){var r=await _pl2();if(!r)return r;var vf=r.C.vf||{},vn={},i,a,rd=async function(n){var s=await CLOUD.db.doc(pth(n)).get();if(!s.exists)return null;r.last[n]=s.data().j;return JSON.parse(s.data().j)};
+ for(i=0;;i++){a=await rd('s_vfp_'+i);if(!a)break;a.forEach(function(e){vf[e.p]=e.d;if(e.k){e.k.forEach(function(k,n){if(n)vf['~'+k]=e.d});vn[e.p]={n:e.n,w:e.w,d:e.d,k:e.k}}else if(e.n){vn[e.p]={n:e.n,w:e.w,d:e.d,k:[e.p]}}})}
+ var x=await rd('s_vfx');if(x)x.forEach(function(p){vf[p[0]]=p[1]});r.C.vf=vf;r.C.vfn=vn;return r};
+var _ac2=applyC;applyC=function(C){_ac2(C);S.vfn=C.vfn||{}};
+var _mi2=mergeInto;mergeInto=function(r){_mi2(r);r.C.vfn=Object.assign({},r.C.vfn||{},S.vfn||{});return r};
+render();
 </script></body></html>
