@@ -552,4 +552,64 @@ async function cloudInit(){try{if(!(window.claude&&claude.use))return;var db=awa
   db.doc(pth('s_meta')).onSnapshot(function(sn){if(!sn.exists)return;var t=sn.data().t;if(t===S.cs||CLOUD.busy||CLOUD.hold)return;var clean=hash(sig())===S.sh;pullCloud().then(function(rr){if(!rr||rr.t===S.cs||CLOUD.busy)return;if(clean)adopt(rr);else{CLOUD.pend=rr;CLOUD.hold=true;cloudStat();conflictM()}})},function(e){});
   setInterval(pushCloud,3000);document.addEventListener('visibilitychange',function(){if(document.hidden)pushCloud()})}catch(e){CLOUD.status='เชื่อมคลาวด์ไม่ได้';cloudStat()}}
 render();cloudInit();
+</script><script>
+/* ===== v18: ใส่ช่องทางเองได้ + กากบาท = อยู่ใน Shout แล้ว + ตั้งเวลาลบเอง ===== */
+function fRow(r,i,p){var v=r.f[p];
+ if(!v){var sg=SOC.indexOf(p)>=0&&r.name?'<a class="lk" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q='+encodeURIComponent(r.name+' '+SN[p])+'">ค้นหา</a>':'';return '<div class="row" style="margin:5px 0;padding:6px;background:var(--bg);border-radius:8px"><span class="bd r" style="min-width:78px;text-align:center">'+SN[p]+' ไม่พบ'+(r.fol[p]?' · '+fmtN(r.fol[p])+'?':'')+'</span><input style="flex:1;min-width:130px;width:auto" value="" placeholder="'+(p==='line'?'ใส่ LINE ID เอง (หาได้จากไบโอ TikTok)':'ใส่ลิงก์หรือไอดีเอง')+'" onchange="impF('+i+',\''+p+'\',this.value)">'+sg+'</div>'}
+ var isUrl=p==='line'?/^https?:|line\.me|lin\.ee/i.test(v):p==='email'?false:true,g=r.gen[p],lab=p==='line'?(isUrl?'LINE':'LINE ID'):p==='email'?'Email':SN[p],note=g===true?' *':g==='name'?' (ชื่อ)':g==='clip'?' (คลิป)':'';
+ return '<div class="row" style="margin:5px 0;padding:6px;background:var(--bg);border-radius:8px"><span class="bd'+(p==='line'?' k':'')+'" style="min-width:78px;text-align:center'+(p==='tiktok'?';background:var(--tx);color:var(--bg)':'')+'">'+lab+note+(r.fol[p]?' · '+fmtN(r.fol[p]):'')+'</span><input style="flex:1;min-width:130px;width:auto" value="'+h(dv(r,p))+'" onchange="impF('+i+',\''+p+'\',this.value)">'+(isUrl?'<a class="lk" target="_blank" rel="noopener noreferrer" href="'+h(href(v))+'">เปิด</a>':'')+'<button class="bt s" onclick="cp('+i+',\''+p+'\')">Copy</button></div>'}
+function vfKeys(r){var f=r.f||r,t=f.tiktok,k=[];if(t&&!(r.gen&&r.gen.tiktok==='clip')){var g=(guessName(t)||'').toLowerCase();if(g)k.push('h:'+g);k.push(norm(t))}
+ ['instagram','facebook','lemon8','line','email'].forEach(function(p){var v=f[p];if(!v)return;if(p==='facebook'&&r.gen&&r.gen.facebook==='name')return;k.push(p==='email'?'mail:'+v.toLowerCase():(/^https?:|\.|\//i.test(v)?norm(v):'line:'+v.toLowerCase().replace(/^@/,'')))});return k}
+function vfAdd(ks){if(!ks.length)return;S.vf=S.vf||{};var t=today(),ch=false;ks.forEach(function(k,n){var kk=n?'~'+k:k;if(!S.vf[kk]){S.vf[kk]=t;ch=true}});if(ch)save()}
+function dismissP(i){var r=IMP.splice(i,1)[0];if(!r)return;vfAdd(vfKeys(r));r.grp='in';r.sel=false;IMPIN.push(r);impSum();toast('ซ่อนแล้ว · จำไว้ว่าอยู่ใน Shout แล้ว (ย้ายกลับได้ในกล่อง “อยู่ใน Shout แล้ว”)')}
+var _mb=moveBack;moveBack=function(j){var r=IMPIN[j];if(r){vfKeys(r).forEach(function(k){delete S.vf[k];delete S.vf['~'+k]});save()}_mb(j)};
+var _dp17=doParse;doParse=function(){_dp17();var vf=S.vf||{},keep=[],hid=[];IMP.forEach(function(r){if(vfKeys(r).some(function(k){return vf[k]||vf['~'+k]}))hid.push(r);else keep.push(r)});if(hid.length){hid.forEach(function(r){r.grp='in';r.sel=false});IMP=keep;IMPIN=IMPIN.concat(hid);toast('ซ่อน '+hid.length+' คนที่เคยอยู่ใน Shout แล้ว')}$('#ir').innerHTML=impHtml()};
+var _ih18=impHtml;impHtml=function(){var o=_ih18();if(!o)return o;
+ o=o.replace(/<div class="row" style="margin:6px 0">(?:<span class="bd r">[^<]*<\/span>(?:<a class="lk"[^>]*>ค้นหา<\/a>)?\s?)+<\/div>/g,'');
+ o=o.replace(/onclick="IMP\.splice\((\d+),1\);impSum\(\)"/g,'onclick="dismissP($1)"').split('aria-label="ลบ"').join('aria-label="อยู่ใน Shout แล้ว (ซ่อน)" title="อยู่ใน Shout แล้ว / ไม่เอาคนนี้"');
+ return o.replace(/เคย Verify (\d+) บัญชี/,function(a){return 'เคย Verify '+Object.keys(S.vf||{}).filter(function(k){return k.charAt(0)!=='~'}).length+' บัญชี'})};
+var _fr5=fuRow;fuRow=function(c){var o=_fr5(c),mk='<button class="bt s" onclick="histM(\''+c.id+'\')">';return o.replace(mk,'<button class="bt s" onclick="infM(\''+c.inf+'\')">แก้ช่องทางติดต่อ</button>'+mk)};
+/* --- ตั้งเวลาลบอัตโนมัติต่อสถานะ --- */
+var EXPDEF={1:{'ติดตามแล้ว':14,'Verify แล้ว':7,'ปฏิเสธงาน':3,'ไม่สามารถติดต่อได้':5},2:{'ติดตามแล้ว':7,'Verify แล้ว':7,'ปฏิเสธงาน':3,'ไม่สามารถติดต่อได้':5}},EXSUG={1:{'ยังไม่ได้ติดต่อ':14,'ติดต่อแล้ว':14,'ได้รับราคาแล้ว':30,'ยืนยันราคาแล้ว':14,'รอกด Register':7},2:{'ยังไม่ได้ติดต่อ':7,'ส่งงานเสนอแล้ว':7,'สนใจรับงาน':7,'รอกด Register':7}};
+function expDays(c){var k=c.part+':'+c.st,cf=S.expCfg;if(cf&&cf[k]!==undefined)return +cf[k]||0;return (EXPDEF[c.part]||{})[c.st]||0}
+function expM(){var b='<div class="mu" style="margin-bottom:6px">ใส่จำนวนวันที่จะลบอัตโนมัติ (นับจากการเคลื่อนไหวล่าสุดของรายการนั้น) เว้นว่าง = ไม่ลบ · ลบทันทีเมื่อครบกำหนดและกู้คืนไม่ได้</div>';
+ [1,2].forEach(function(p){b+='<div class="nm" style="margin:10px 0 4px">'+(p==1?'PART 1 · แคมเปญ':'PART 2 · กระดานงาน')+'</div>';ST(p).forEach(function(s,k){var cf=S.expCfg,d=(cf&&cf[p+':'+s]!==undefined)?(cf[p+':'+s]||''):((EXPDEF[p]||{})[s]||''),sg=(EXSUG[p]||{})[s];b+='<div class="row" style="margin:3px 0"><span class="sp">'+h(s)+'</span><input id="ex_'+p+'_'+k+'" type="number" min="0" style="width:100px" value="'+h(d)+'" placeholder="'+(sg?'แนะนำ '+sg:'ไม่ลบ')+'"><span class="mu">วัน</span></div>'})});
+ b+='<button class="bt s d" style="margin-top:10px" onclick="delete S.expCfg;save();closeM();render();toast(\'คืนค่าเริ่มต้นแล้ว\')">คืนค่าเริ่มต้น</button>';
+ modal('ตั้งเวลาลบอัตโนมัติ',b,function(){var cf={};[1,2].forEach(function(p){ST(p).forEach(function(s,k){var x=document.getElementById('ex_'+p+'_'+k).value.trim();cf[p+':'+s]=x===''?0:Math.max(0,parseInt(x,10)||0)})});S.expCfg=cf;save();closeM();render();toast('บันทึกเวลาลบอัตโนมัติแล้ว')})}
+var _vf2=vFu;vFu=function(){return _vf2().replace('</h1></div>','</h1><button class="bt s" onclick="expM()">ตั้งเวลาลบอัตโนมัติ</button></div>')};
+/* expCfg ต้องซิงค์คลาวด์ด้วย */
+var _sg=sig;sig=function(){return _sg()+JSON.stringify(S.expCfg||null)};
+var _ch=chunks;chunks=function(){var o=_ch(),m=JSON.parse(o.s_misc);m.expCfg=S.expCfg||null;o.s_misc=JSON.stringify(m);return o};
+var _pl=pullCloud;pullCloud=async function(){var r=await _pl();if(r){try{r.C.expCfg=JSON.parse(r.last.s_misc).expCfg||undefined}catch(e){}}return r};
+var _ac=applyC;applyC=function(C){_ac(C);if(C.expCfg)S.expCfg=C.expCfg;else delete S.expCfg};
+var _mi=mergeInto;mergeInto=function(r){_mi(r);if(!r.C.expCfg&&S.expCfg)r.C.expCfg=S.expCfg;return r};
+render();
+</script><script>
+/* ===== v19: แสดงช่องทางติดต่อจริง + แจ้งเตือนในแอป + โหมดไล่ตามทีละคน ===== */
+function lnkLbl(f,v){var g=guessName(v),t=SN[f];if(f==='facebook'&&/search\/people/.test(v)){try{g=decodeURIComponent(v.split('q=')[1]||'')}catch(e){g=''}return t+(g?': '+g:'')}return t+(g?' @'+g:'')}
+function links(i){var o='',st='display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom',bs=st+';background:none;font:inherit;font-size:13px;cursor:pointer';
+ SOC.forEach(function(f){var v=i[f];if(v)o+='<a class="lk" style="'+st+'" target="_blank" rel="noopener noreferrer" href="'+h(href(v))+'">'+h(lnkLbl(f,v))+' ↗</a> '});
+ if(i.line){if(/^https?:|line\.me|lin\.ee/i.test(i.line))o+='<a class="lk" style="'+st+'" target="_blank" rel="noopener noreferrer" href="'+h(href(i.line))+'">LINE ↗</a> ';else o+='<button class="lk" style="'+bs+'" data-t="'+h(i.line)+'" onclick="copyTxt(this.dataset.t)">LINE: '+h(i.line)+'</button> '}
+ if(i.email)o+='<button class="lk" style="'+bs+'" data-t="'+h(i.email)+'" onclick="copyTxt(this.dataset.t)">✉ '+h(i.email)+'</button>';return o}
+function dueN(){return S.con.filter(function(c){return inf(c.inf)&&camp(c.camp)&&isDue(c)}).length}
+var _rd3=render;render=function(){_rd3();var n=dueN();document.title=(n?'('+n+') ':'')+'Influencer Workflow';var b=document.querySelectorAll('#nav button')[1];if(b&&n)b.insertAdjacentHTML('beforeend','<span class="bd r" style="margin-left:4px">'+n+'</span>')};
+var QUE={skip:{},pending:null};
+function qList(){return S.con.filter(function(c){return inf(c.inf)&&camp(c.camp)&&isDue(c)&&!QUE.skip[c.id]&&(!F.part||c.part==F.part)}).sort(function(a,b){return (isOver(b)?1:0)-(isOver(a)?1:0)||((a.next||'0')<(b.next||'0')?-1:1)})}
+function queueStart(){QUE.skip={};queueShow()}
+function queueShow(){var l=qList();if(!l.length){modal('ไล่ตามทีละคน','<div class="empty">🎉 ไม่มีรายการค้างแล้ว</div>');return}
+ var c=l[0],i=inf(c.inf),m=camp(c.camp),hs=(c.hist||[]).slice(-2).reverse(),first=(c.hist||[]).find(function(x){return x.st!=='ยังไม่ได้ติดต่อ'}),un=c.st==='ยังไม่ได้ติดต่อ';
+ var body='<div class="mu">เหลือ '+l.length+' รายการ'+(F.part?' (เฉพาะ PART '+F.part+')':'')+' · เกินกำหนดก่อน</div><div class="nm" style="font-size:19px;margin:6px 0">'+h(i.name)+'</div><div class="row"><span class="bd '+(c.part==1?'b':'a')+'">PART '+c.part+'</span><span class="mu">'+h(m.name)+'</span>'+badge(c.st)+'</div>'
+ +'<div class="mu" style="margin:8px 0">ติดต่อครั้งแรก: '+(first?fd(first.d):'ยังไม่ได้ติดต่อ')+' · ล่าสุด: '+fd(c.last)+' · ครบกำหนด: <span class="'+(isOver(c)?'late':'')+'">'+fd(c.next)+'</span> · ติดตามแล้ว '+c.cnt+' ครั้ง</div>'
+ +'<div class="row" style="margin-bottom:8px">'+links(i)+'</div>'+(c.note?'<div class="mu">📝 '+h(c.note)+'</div>':'')+hs.map(function(x){return '<div class="mu">• '+fd(x.d)+' '+h(x.st)+(x.note?' · '+h(x.note):'')+'</div>'}).join('')
+ +'<div class="row" style="margin-top:12px"><button class="bt p" onclick="QUE.pending=\''+c.id+'\';tplC(\''+c.id+'\')">'+(un?'ส่งข้อความแรก':'ดูข้อความ / ส่ง')+'</button>'+(un?'':'<button class="bt" onclick="qFollow(\''+c.id+'\')">ตามแล้ว (อีก 3 วัน)</button><button class="bt" onclick="qSnooze(\''+c.id+'\')">เลื่อน 1 วัน</button>')+'<button class="bt" onclick="qSkip(\''+c.id+'\')">ข้าม</button></div>'
+ +'<label style="margin-top:12px">เปลี่ยนสถานะ<select onchange="qSet(\''+c.id+'\',this.value)">'+ST(c.part).map(function(s){return '<option'+(s===c.st?' selected':'')+'>'+s+'</option>'}).join('')+'</select></label>';
+ modal('ไล่ตามทีละคน',body)}
+function qSkip(id){QUE.skip[id]=1;queueShow()}
+function qSnooze(id){var c=con(id);c.next=addDays(1);c.hist.push({d:today(),ch:c.ch,st:c.st,note:'เลื่อนติดตาม 1 วัน'});save();render();queueShow()}
+function qFollow(id){var c=con(id);if(['ติดต่อแล้ว','ส่งงานเสนอแล้ว','ติดตามแล้ว'].indexOf(c.st)>=0)c.st='ติดตามแล้ว';c.cnt++;c.last=today();c.next=addDays(3);c.hist.push({d:today(),ch:c.ch,st:c.st,note:'ตามแล้ว'});save();render();queueShow()}
+function qSet(id,s){setSt(id,s);queueShow()}
+var _ms2=markSent;markSent=function(){var id=window.TM&&TM.c?TM.c.id:null;_ms2();if(id&&QUE.pending===id){QUE.pending=null;setTimeout(queueShow,50)}};
+var _vd=vDash;vDash=function(){var o=_vd(),n=dueN();return n?o.replace('<h3>ต้องดำเนินการวันนี้','<button class="bt p" style="width:100%;margin-bottom:12px" onclick="queueStart()">▶ เริ่มไล่ตามทีละคน ('+n+')</button><h3>ต้องดำเนินการวันนี้'):o};
+var _vf3=vFu;vFu=function(){return _vf3().replace('<button class="bt s" onclick="expM()">','<button class="bt s p" onclick="queueStart()">▶ ไล่ตามทีละคน</button><button class="bt s" onclick="expM()">')};
+render();
 </script></body></html>
