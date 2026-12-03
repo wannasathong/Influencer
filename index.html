@@ -612,4 +612,16 @@ var _ms2=markSent;markSent=function(){var id=window.TM&&TM.c?TM.c.id:null;_ms2()
 var _vd=vDash;vDash=function(){var o=_vd(),n=dueN();return n?o.replace('<h3>ต้องดำเนินการวันนี้','<button class="bt p" style="width:100%;margin-bottom:12px" onclick="queueStart()">▶ เริ่มไล่ตามทีละคน ('+n+')</button><h3>ต้องดำเนินการวันนี้'):o};
 var _vf3=vFu;vFu=function(){return _vf3().replace('<button class="bt s" onclick="expM()">','<button class="bt s p" onclick="queueStart()">▶ ไล่ตามทีละคน</button><button class="bt s" onclick="expM()">')};
 render();
+</script><script>
+/* ===== v20: ลิงก์เสนอราคา + ปุ่มปฏิเสธงาน ในโหมดไล่ตาม ===== */
+function qLink(id,v){var c=con(id);c.link=v.trim();save();queueShow()}
+function queueShow(){var l=qList();if(!l.length){modal('ไล่ตามทีละคน','<div class="empty">🎉 ไม่มีรายการค้างแล้ว</div>');return}
+ var c=l[0],i=inf(c.inf),m=camp(c.camp),hs=(c.hist||[]).slice(-2).reverse(),first=(c.hist||[]).find(function(x){return x.st!=='ยังไม่ได้ติดต่อ'}),un=c.st==='ยังไม่ได้ติดต่อ';
+ var ql=c.link?'<div class="row" style="margin-bottom:8px"><span class="bd b">ลิงก์เสนอราคา</span><a class="lk" target="_blank" rel="noopener noreferrer" href="'+h(href(c.link))+'">เปิดลิงก์ ↗</a><button class="bt s" data-t="'+h(c.link)+'" onclick="copyTxt(this.dataset.t)">Copy</button></div>':(c.part==1?'<div class="row" style="margin-bottom:8px"><span class="bd r">ยังไม่มีลิงก์เสนอราคา</span><input style="flex:1;min-width:140px;width:auto" placeholder="วางลิงก์จาก Shout" onchange="qLink(\''+c.id+'\',this.value)"></div>':'');
+ var body='<div class="mu">เหลือ '+l.length+' รายการ'+(F.part?' (เฉพาะ PART '+F.part+')':'')+' · เกินกำหนดก่อน</div><div class="nm" style="font-size:19px;margin:6px 0">'+h(i.name)+'</div><div class="row"><span class="bd '+(c.part==1?'b':'a')+'">PART '+c.part+'</span><span class="mu">'+h(m.name)+'</span>'+badge(c.st)+'</div>'
+ +'<div class="mu" style="margin:8px 0">ติดต่อครั้งแรก: '+(first?fd(first.d):'ยังไม่ได้ติดต่อ')+' · ล่าสุด: '+fd(c.last)+' · ครบกำหนด: <span class="'+(isOver(c)?'late':'')+'">'+fd(c.next)+'</span> · ติดตามแล้ว '+c.cnt+' ครั้ง</div>'
+ +ql+'<div class="row" style="margin-bottom:8px">'+links(i)+'</div>'+(c.note?'<div class="mu">📝 '+h(c.note)+'</div>':'')+hs.map(function(x){return '<div class="mu">• '+fd(x.d)+' '+h(x.st)+(x.note?' · '+h(x.note):'')+'</div>'}).join('')
+ +'<div class="row" style="margin-top:12px"><button class="bt p" onclick="QUE.pending=\''+c.id+'\';tplC(\''+c.id+'\')">'+(un?'ส่งข้อความแรก':'ดูข้อความ / ส่ง')+'</button>'+(un?'':'<button class="bt" onclick="qFollow(\''+c.id+'\')">ตามแล้ว (อีก 3 วัน)</button><button class="bt" onclick="qSnooze(\''+c.id+'\')">เลื่อน 1 วัน</button>')+'<button class="bt" onclick="qSkip(\''+c.id+'\')">ข้าม</button><button class="bt d" onclick="qSet(\''+c.id+'\',\'ปฏิเสธงาน\')">ปฏิเสธงาน</button></div>'
+ +'<label style="margin-top:12px">เปลี่ยนสถานะ<select onchange="qSet(\''+c.id+'\',this.value)">'+ST(c.part).map(function(s){return '<option'+(s===c.st?' selected':'')+'>'+s+'</option>'}).join('')+'</select></label>';
+ modal('ไล่ตามทีละคน',body)}
 </script></body></html>
