@@ -726,4 +726,46 @@ function backdropClose(){if(MD&&MD.vals&&Object.keys(MD.vals).some(function(k){r
  var d=lsGet(IDK);if(d){IMPTXT=d.txt||'';IMP=d.IMP||[];IMPIN=d.IMPIN||[];IMPSTAT=d.IMPSTAT||{total:0,skip:[]};IMPF.box=d.box||''}
  var m=lsGet(MDK);render();
  if(m&&m.fn&&typeof window[m.fn]==='function'){try{window[m.fn].apply(null,m.args||[]);MD={fn:m.fn,args:m.args||[],vals:m.vals||{}};Object.keys(MD.vals).forEach(function(id){var e=document.getElementById(id);if(e)e.value=MD.vals[id]});lsSet(MDK,MD);toast('กู้คืนฟอร์มที่พิมพ์ค้างไว้แล้ว')}catch(e){}}})();
+</script><script>
+/* ===== v24: ไม่อ่านลิงก์ผลงาน + อ่าน IDline + ยอดฟอลในวงเล็บหลังลิงก์ ===== */
+LB[4][1]=/(?:^|[^A-Za-z])(?:id\s*line|line\s*(?:id|official|oa)|line|ไลน์|ใลน์|ไลน)(?![A-Za-z])/i;
+var CLIPU=/(?:^|\/\/)(?:vt|vm)\.tiktok\.com|\/video\/|youtu\.?be|\/reels?\/|instagram\.com\/p\/|fb\.watch|facebook\.com\/(?:reel|watch|videos)/i,PHDR=/ผลงาน|portfolio|ตัวอย่างงาน|ตัวอย่างคลิป|work\s*sample|ex\s*\.\s*work/i;
+var TKCLIP=/https?:\/\/(?:(?:vt|vm)\.tiktok\.com|(?:www\.)?tiktok\.com\/@[^\/\s]+\/video)[^\s]*/gi,IGREEL=/https?:\/\/(?:www\.)?instagram\.com\/(?:reels?|p|tv)\/[^\s]*/gi;
+function cleanPortfolio(txt){var port=false,out=[];String(txt).split('\n').forEach(function(s){var t=s.trim();
+ if(t==='ตอบกลับ'||t==='แชร์'||/^[·•]+$/.test(t)){port=false;out.push(s);return}
+ if(PHDR.test(t)){port=true;out.push(s.replace(/https?:\/\/\S+/g,function(u){return CLIPU.test(u)?' ':u}));return}
+ if(port){var us=t.match(/https?:\/\/\S+/g),rest=t.replace(/https?:\/\/\S+/g,'').replace(/[^\p{L}\p{N}]+/gu,'');if(us&&!rest&&us.every(function(u){return CLIPU.test(u)}))return;if(LB.some(function(x){return x[1].test(t)})||/ชื่?อ/.test(t))port=false}
+ out.push(s)});return out.join('\n')}
+function cleanClips(s){var us=(s.match(URLRE)||[]).map(cleanU),prof=us.some(function(u){return platOf(u)==='tiktok'&&!/^https?:\/\/(?:vt|vm)\./i.test(u)&&!/\/video\//.test(u)}),nc=(s.match(TKCLIP)||[]).length;if(prof||nc>=2)s=s.replace(TKCLIP,' ');return s.replace(IGREEL,' ')}
+function cleanAll(t){t=String(t).replace(/(https?:\/\/\S+)[ \t]*\(\s*([\d.,]+\s*[kKmM]?)\s*\)/g,'$1 ผู้ติดตาม $2');t=cleanPortfolio(t);var parts=t.split(/(\n\s*\n\s*\n|\n\s*(?:-{3,}|={3,}|_{3,})\s*\n|\nตอบกลับ\s*\n|\nแชร์\s*\n)/);for(var i=0;i<parts.length;i+=2)parts[i]=cleanClips(parts[i]);return parts.join('')}
+var _pt23=parseText;parseText=function(t){return _pt23(cleanAll(t))};
+var _pc23=parseComment;parseComment=function(txt,who){var r=_pc23(cleanClips(cleanPortfolio(txt)),who);if(r&&r.nick&&r.nick.length>10)r.nick=r.nick.split(/นะ|สนใจ|ค่ะ|ค่า|คะ|ครับ/)[0]||r.nick;return r};
+</script><script>
+/* ===== v25: 1 คอมเมนต์ = 1 คน (หลาย TikTok รวมกัน) + ตัดลิงก์ผลงานแน่นขึ้น + อ่านรูปแบบ “ชื่อ IG + ผู้ติดตาม + link” ===== */
+var LBSTART=/^[^\p{L}\p{N}]*(?:ชื่อ\s*)?(?:tik\s*tok|instagram|insta|ig|facebook|fb|lemon\s*8|lemon|l8|id\s*line|line|ไลน์|เฟสบุ๊ก|เฟส|อินสตา|ติ[๊้]?ก\s*ต[็๊]?อก)(?![A-Za-z])/iu;
+function cleanPortfolio(txt){var port=false,out=[],rmU=function(u){return (CLIPU.test(u)||platOf(u)==='other')?' ':u};
+ String(txt).split('\n').forEach(function(s){var t=s.trim();
+  if(t==='ตอบกลับ'||t==='แชร์'||/^[·•]+$/.test(t)){port=false;out.push(s);return}
+  if(PHDR.test(t)){port=true;out.push(s.replace(/https?:\/\/\S+/g,rmU));return}
+  if(port){if(LBSTART.test(t)){port=false;out.push(s);return}var had=/https?:\/\/\S+/.test(t),ns=s.replace(/https?:\/\/\S+/g,rmU);if(had&&!ns.replace(/[^\p{L}\p{N}]+/gu,'').length)return;out.push(ns);return}
+  out.push(s)});return out.join('\n')}
+function liftData(t){var out=[],prev=null,W={tiktok:'TikTok',instagram:'IG',facebook:'FB',lemon8:'Lemon8'};String(t).split('\n').forEach(function(s){var q=s.trim();if(!q){out.push(s);return}
+  var m=q.match(/^(.*\S)\s+([\d.,]+\s*[kKmM])\s*$/),hasU=/https?:\/\//.test(q);
+  if(prev&&m&&!hasU&&!LBSTART.test(q)){out.push(prev+' : '+m[1]+' ผู้ติดตาม '+m[2]);prev=null;return}
+  var pl=null;for(var k=0;k<LB.length;k++){if(LB[k][1].test(q)){pl=LB[k][0];break}}
+  prev=(pl&&W[pl]&&!/\d/.test(q.replace(/https?:\/\/\S+/g,'')))?W[pl]:null;out.push(s)});return out.join('\n')}
+function cleanAll(t){t=String(t).replace(/(https?:\/\/\S+)[ \t]*\(\s*([\d.,]+\s*[kKmM]?)\s*\)/g,'$1 ผู้ติดตาม $2');t=liftData(cleanPortfolio(t));var parts=t.split(/(\n\s*\n\s*\n|\n\s*(?:-{3,}|={3,}|_{3,})\s*\n|\nตอบกลับ\s*\n|\nแชร์\s*\n)/);for(var i=0;i<parts.length;i+=2)parts[i]=cleanClips(parts[i]);return parts.join('')}
+function tkAll(r){var a=[];if(r.f.tiktok&&r.gen.tiktok!=='clip')a.push(r.f.tiktok);(r.extra||[]).forEach(function(x){var m=String(x).match(/https?:\/\/\S+/);if(m&&platOf(m[0])==='tiktok'&&!/^https?:\/\/(?:vt|vm)\./i.test(m[0])&&!/\/video\//.test(m[0]))a.push(cleanLink(cleanU(m[0])));else if(/^ไอดี TikTok: /.test(x))a.push(build('tiktok',x.replace(/^ไอดี TikTok: /,'').trim()))});var seen={};return a.filter(function(u){var k=norm(u);if(seen[k])return false;seen[k]=1;return true})}
+var _pc24=parseComment;parseComment=function(txt,who){var r=_pc24(txt,who);if(r)r.tks=tkAll(r);return r};
+var _vk=vfKeys;vfKeys=function(r){var k=_vk(r);(r.tks||[]).forEach(function(u){var g=(guessName(u)||'').toLowerCase();if(g&&k.indexOf('h:'+g)<0)k.push('h:'+g);var n=norm(u);if(k.indexOf(n)<0)k.push(n)});return k};
+var _ei=exInf;exInf=function(r){var x=_ei(r);if(x)return x;var ts=(r.tks||[]).map(norm);return ts.length?S.inf.find(function(i){return i.tiktok&&ts.indexOf(norm(i.tiktok))>=0}):undefined};
+cpLinks=function(w){var arr=w==='in'?IMPIN:w==='all'?IMP.concat(IMPIN):IMP.filter(function(r){return r.grp==='need'}),ls=[];arr.forEach(function(r){var a=r.tks&&r.tks.length?r.tks:(r.f.tiktok&&r.gen.tiktok!=='clip'?[r.f.tiktok]:[]);a.forEach(function(u){ls.push(u)})});if(!ls.length){toast('ไม่มีลิงก์ TikTok ให้คัดลอก');return}copyTxt(ls.join('\n'));toast('คัดลอก '+ls.length+' ลิงก์แล้ว')};
+applyFilter=function(){var tx=IMPF.box||'',keys={},hs={},nk=0;(tx.match(URLRE)||[]).forEach(function(u){var c=cleanU(u);keys[norm(c)]=1;nk++;var g=guessName(c);if(g)hs[g.toLowerCase()]=1});
+ tx.replace(URLRE,' ').split(/[\s,;]+/).forEach(function(t){t=t.replace(/^@/,'').trim();if(/^[A-Za-z0-9._]{2,}$/.test(t)){hs[t.toLowerCase()]=1;nk++}});
+ if(!nk){toast('วางลิงก์คนที่ยังไม่ Verify ก่อน');return}
+ var hit=function(u){var g=(guessName(u)||'').toLowerCase();return !!(keys[norm(u)]||(g&&hs[g]))},keep=[],inn=[];
+ IMP.forEach(function(r){var a=r.tks&&r.tks.length?r.tks:((r.f.tiktok&&r.gen.tiktok!=='clip')?[r.f.tiktok]:[]);if(!a.length){r.grp='notk';keep.push(r);return}
+  if(a.every(hit)){r.grp='need';keep.push(r)}else{r.grp='in';r.sel=false;inn.push(r);selUpsert(r,'อยู่ใน Shout แล้ว')}});
+ IMP=keep;IMPIN=IMPIN.concat(inn);impSum();toast('ต้องทัก '+keep.length+' คน · อยู่ใน Shout แล้ว '+inn.length+' คน')};
+var _ih25=impHtml;impHtml=function(){var o=_ih25();if(!o)return o;return o.replace(/คนที่ (\d+)/g,function(a,n){var r=IMP[n-1];return a+(r&&r.tks&&r.tks.length>1?' · <span class="bd">TikTok '+r.tks.length+' บัญชี</span>':'')})};
 </script></body></html>
