@@ -703,4 +703,27 @@ var _pl3=pullCloud;pullCloud=async function(){var r=await _pl3();if(!r)return r;
 var _ac3=applyC;applyC=function(C){_ac3(C);S.sel=C.sel||{};S.selv=(S.selv||0)+1};
 var _mi3=mergeInto;mergeInto=function(r){_mi3(r);r.C.sel=Object.assign({},r.C.sel||{},S.sel||{});return r};
 render();
+</script><script>
+/* ===== v23: กันข้อมูลที่พิมพ์ค้างหาย (ฟอร์ม / ข้อความที่วาง / ผลที่แยก) ===== */
+var IMPTXT='',MD=null,UIK='iwms_ui',IDK='iwms_imp',MDK='iwms_modal',lastDraft='';
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function uiSave(){lsSet(UIK,{V:V,F:F,CT:CT,IP:IP,IQ:IQ})}
+function draftSave(){var t=document.getElementById('it');if(t)IMPTXT=t.value;var s=JSON.stringify({txt:IMPTXT,IMP:IMP,IMPIN:IMPIN,IMPSTAT:IMPSTAT,box:IMPF.box});if(s===lastDraft)return;lastDraft=s;if(!IMPTXT&&!IMP.length&&!IMPIN.length&&!IMPF.box)lsSet(IDK,null);else{try{localStorage.setItem(IDK,s)}catch(e){}}}
+function onType(e){var t=e.target;if(!t||!t.id)return;if(t.id==='it')IMPTXT=t.value;if(MD&&t.closest&&t.closest('.md')){MD.vals[t.id]=t.value;lsSet(MDK,MD)}}
+document.addEventListener('input',onType,true);document.addEventListener('change',onType,true);
+setInterval(draftSave,1500);document.addEventListener('visibilitychange',function(){if(document.hidden)draftSave()});window.addEventListener('pagehide',draftSave);
+var _rd5=render;render=function(){_rd5();uiSave();if(V==='imp'){var t=document.getElementById('it');if(t&&IMPTXT&&!t.value)t.value=IMPTXT}};
+var _vi5=vImp;vImp=function(){return _vi5().replace('<button class="bt p" onclick="doParse()">แยกข้อมูลทุกคน</button>','<button class="bt p" onclick="doParse()">แยกข้อมูลทุกคน</button> <button class="bt" onclick="impClear()">ล้าง</button>')};
+function impClear(){if(!IMP.length&&!IMPIN.length&&!IMPTXT){return}ask('ล้างข้อความที่วางและรายการที่แยกไว้ทั้งหมด? (ไม่กระทบรายชื่อที่จำไว้และคนที่นำเข้าแล้ว)',function(){IMPTXT='';IMP=[];IMPIN=[];IMPSTAT={total:0,skip:[]};IMPF.box='';draftSave();render()},'ล้าง')}
+var _di23=doImport;doImport=function(){_di23();if(!IMP.length){IMPTXT='';IMPF.box=''}};
+function mdWrap(name){var o=window[name];window[name]=function(){MD={fn:name,args:Array.prototype.slice.call(arguments),vals:{}};lsSet(MDK,MD);return o.apply(this,arguments)}}
+['infM','campM','logM','tplEditM','expM'].forEach(mdWrap);
+var _cl5=closeM;closeM=function(){_cl5();MD=null;lsSet(MDK,null)};
+var _mdl=modal;modal=function(t,body,ok,lbl){_mdl(t,body,ok,lbl);var b=document.querySelector('#m .mb');if(b)b.onclick=function(e){if(e.target===b)backdropClose()}};
+function backdropClose(){if(MD&&MD.vals&&Object.keys(MD.vals).some(function(k){return MD.vals[k]}))toast('มีข้อมูลที่พิมพ์ค้างอยู่ กดปุ่ม “ปิด” ถ้าต้องการทิ้ง');else closeM()}
+(function(){var u=lsGet(UIK);if(u){if(u.V)V=u.V;if(u.F)F=u.F;if(u.CT)CT=u.CT;if(u.IP)IP=u.IP;if(u.IQ)IQ=u.IQ}
+ var d=lsGet(IDK);if(d){IMPTXT=d.txt||'';IMP=d.IMP||[];IMPIN=d.IMPIN||[];IMPSTAT=d.IMPSTAT||{total:0,skip:[]};IMPF.box=d.box||''}
+ var m=lsGet(MDK);render();
+ if(m&&m.fn&&typeof window[m.fn]==='function'){try{window[m.fn].apply(null,m.args||[]);MD={fn:m.fn,args:m.args||[],vals:m.vals||{}};Object.keys(MD.vals).forEach(function(id){var e=document.getElementById(id);if(e)e.value=MD.vals[id]});lsSet(MDK,MD);toast('กู้คืนฟอร์มที่พิมพ์ค้างไว้แล้ว')}catch(e){}}})();
 </script></body></html>
