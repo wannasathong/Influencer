@@ -768,4 +768,32 @@ applyFilter=function(){var tx=IMPF.box||'',keys={},hs={},nk=0;(tx.match(URLRE)||
   if(a.every(hit)){r.grp='need';keep.push(r)}else{r.grp='in';r.sel=false;inn.push(r);selUpsert(r,'อยู่ใน Shout แล้ว')}});
  IMP=keep;IMPIN=IMPIN.concat(inn);impSum();toast('ต้องทัก '+keep.length+' คน · อยู่ใน Shout แล้ว '+inn.length+' คน')};
 var _ih25=impHtml;impHtml=function(){var o=_ih25();if(!o)return o;return o.replace(/คนที่ (\d+)/g,function(a,n){var r=IMP[n-1];return a+(r&&r.tks&&r.tks.length>1?' · <span class="bd">TikTok '+r.tks.length+' บัญชี</span>':'')})};
+</script><script>
+/* ===== v26: เทมเพลตเพิ่ม/ลบขั้นตอนได้ ===== */
+var STEPN0={1:['ชวนเสนอราคา','ลิงก์ Register หลังเสนอราคา','ขอบคุณหลัง Register'],2:['เสนองาน','ลิงก์สมัคร หลังสนใจ','หลังสมัครแล้ว']};
+function tplSteps(p){var a=S.tpl&&S.tpl[p],nm=S.tplNames&&S.tplNames[p],len=Math.max(a?a.length:0,DEFTPL[p].length),r=[];for(var k=0;k<len;k++)r.push({n:(nm&&nm[k])||STEPN0[p][k]||('ขั้นที่ '+(k+1)),t:(a&&k<a.length)?(a[k]||''):(DEFTPL[p][k]||'')});return r}
+function tplText(p,k){var a=S.tpl&&S.tpl[p];if(a&&k<a.length)return a[k]||'';return DEFTPL[p][k]||''}
+function syncStepN(){[1,2].forEach(function(p){var n=tplSteps(p).map(function(s,k){return (k+1)+' '+s.n});STEPN[p].splice.apply(STEPN[p],[0,STEPN[p].length].concat(n))})}
+var TE=null;
+function teCollect(){if(!TE)return;[1,2].forEach(function(p){TE[p].forEach(function(s,k){var a=document.getElementById('te_n_'+p+'_'+k),b=document.getElementById('te_'+p+'_'+k);if(a)s.n=a.value;if(b)s.t=b.value})});var e=document.getElementById('te_s');if(e)TE.sender=e.value;e=document.getElementById('te_l');if(e)TE.line=e.value}
+function teDraw(){var sc=document.querySelector('#m .md'),y=sc?sc.scrollTop:0,b=fld('te_s','ชื่อทีมของคุณ ({ทีม})',TE.sender)+fld('te_l','ลิงก์ LINE ({ลิงก์ LINE})',TE.line)+'<div class="mu" style="margin-bottom:8px">ตัวแปรที่ใช้ได้: {ชื่อ} {แพลตฟอร์ม} {ไอดี} {แคมเปญ} {แบรนด์} {Scope} {Brief} {เงื่อนไข} {รายได้} {ลิงก์} {ลิงก์ LINE} {คำค้นหา} {ทีม} · ค่าไหนว่างจะขึ้นเป็น [ชื่อตัวแปร] ให้เห็นชัด</div>';
+ [1,2].forEach(function(p){b+='<div class="nm" style="margin:12px 0 4px">'+(p==1?'PART 1 · แคมเปญ':'PART 2 · กระดานงาน')+'</div>';TE[p].forEach(function(s,k){b+='<div class="card" style="margin-bottom:8px"><div class="row"><span class="bd">'+(k+1)+'</span><input id="te_n_'+p+'_'+k+'" style="flex:1;width:auto" value="'+h(s.n)+'" placeholder="ชื่อขั้นตอน"><button class="bt s d" onclick="teDel('+p+','+k+')"'+(TE[p].length>1?'':' disabled')+'>ลบ</button></div><textarea id="te_'+p+'_'+k+'" style="margin-top:6px;min-height:110px">'+h(s.t)+'</textarea></div>'});b+='<button class="bt s p" onclick="teAdd('+p+')">+ เพิ่มขั้นตอนใน PART '+p+'</button>'});
+ b+='<div class="row" style="margin-top:12px"><button class="bt s d" onclick="teReset()">คืนค่าเริ่มต้น</button></div>';modal('แก้ไขเทมเพลตข้อความ',b,teSave);var sc2=document.querySelector('#m .md');if(sc2)sc2.scrollTop=y}
+function tplEditM(){TE={sender:S.sender||'Shout',line:S.lineLink||DEFLINE,1:tplSteps(1),2:tplSteps(2)};MD={fn:'',args:[],vals:{}};teDraw()}
+function teAdd(p){teCollect();TE[p].push({n:'ขั้นที่ '+(TE[p].length+1),t:''});teDraw();var t=document.getElementById('te_'+p+'_'+(TE[p].length-1));if(t)t.focus()}
+function teDel(p,k){teCollect();if(TE[p].length<=1)return;TE[p].splice(k,1);teDraw()}
+function teReset(){ask('คืนค่าเริ่มต้นของข้อความทุกขั้นตอน? (จะลบขั้นที่เพิ่มเองและข้อความที่แก้ไว้)',function(){delete S.tpl;delete S.tplNames;syncStepN();save();closeM();toast('คืนค่าเริ่มต้นแล้ว')},'คืนค่า')}
+function teSave(){teCollect();S.sender=TE.sender.trim();S.lineLink=TE.line.trim();S.tpl={1:TE[1].map(function(s){return s.t}),2:TE[2].map(function(s){return s.t})};S.tplNames={1:TE[1].map(function(s){return s.n.trim()||'ขั้นตอน'}),2:TE[2].map(function(s){return s.n.trim()||'ขั้นตอน'})};syncStepN();save();closeM();toast('บันทึกเทมเพลตแล้ว')}
+/* ซิงค์ชื่อขั้นตอนขึ้นคลาวด์ */
+var _sg5=sig;sig=function(){return _sg5()+JSON.stringify(S.tplNames||null)};
+var _ch4=chunks;chunks=function(){var o=_ch4(),m=JSON.parse(o.s_misc);m.tplNames=S.tplNames||null;o.s_misc=JSON.stringify(m);return o};
+var _pl4=pullCloud;pullCloud=async function(){var r=await _pl4();if(r){try{r.C.tplNames=JSON.parse(r.last.s_misc).tplNames||undefined}catch(e){}}return r};
+var _ac4=applyC;applyC=function(C){_ac4(C);if(C.tplNames)S.tplNames=C.tplNames;else delete S.tplNames;syncStepN()};
+var _mi4=mergeInto;mergeInto=function(r){_mi4(r);if(!r.C.tplNames&&S.tplNames)r.C.tplNames=S.tplNames;return r};
+syncStepN();
+</script><script>
+/* ===== v27: ช่องค้นหาหน้าติดตาม ค้นได้ทั้งชื่อคน แคมเปญ แบรนด์ ไอดี ===== */
+var _fil2=fil;fil=function(){var q=String(F.q||'').toLowerCase().trim();if(!q)return _fil2();var sv=F.q,l;F.q='';try{l=_fil2()}finally{F.q=sv}
+ var ws=q.split(/\s+/);return l.filter(function(c){var i=inf(c.inf),m=camp(c.camp);if(!i||!m)return false;var hay=[i.name,m.name,m.brand||'',i.tiktok||'',i.instagram||'',i.facebook||'',i.lemon8||'',i.line||'',i.email||'',c.note||''].join(' ').toLowerCase();return ws.every(function(w){return hay.indexOf(w)>=0})})};
+var _vf4=vFu;vFu=function(){return _vf4().replace('placeholder="ค้นหาชื่อ Influencer"','placeholder="ค้นหาชื่อ Influencer / แคมเปญ / ไอดี"')};
 </script></body></html>
