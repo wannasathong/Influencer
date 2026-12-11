@@ -796,4 +796,21 @@ syncStepN();
 var _fil2=fil;fil=function(){var q=String(F.q||'').toLowerCase().trim();if(!q)return _fil2();var sv=F.q,l;F.q='';try{l=_fil2()}finally{F.q=sv}
  var ws=q.split(/\s+/);return l.filter(function(c){var i=inf(c.inf),m=camp(c.camp);if(!i||!m)return false;var hay=[i.name,m.name,m.brand||'',i.tiktok||'',i.instagram||'',i.facebook||'',i.lemon8||'',i.line||'',i.email||'',c.note||''].join(' ').toLowerCase();return ws.every(function(w){return hay.indexOf(w)>=0})})};
 var _vf4=vFu;vFu=function(){return _vf4().replace('placeholder="ค้นหาชื่อ Influencer"','placeholder="ค้นหาชื่อ Influencer / แคมเปญ / ไอดี"')};
+</script><script>
+/* ===== v28: ตามครบกี่ครั้งแล้วไม่ตอบ → ปฏิเสธงานอัตโนมัติ (PART 1 = 3, PART 2 = 2) ===== */
+var WAITR=['ติดต่อแล้ว','ส่งงานเสนอแล้ว','ติดตามแล้ว','รอกด Register'];
+function rejLimP(p){var cf=S.rejCfg;return cf&&cf[p]!==undefined?(+cf[p]||0):(p==1?3:2)}
+function rejLim(c){return rejLimP(c.part)}
+function autoRej(){var t=today(),n=0;S.con.forEach(function(c){var lim=rejLim(c);if(lim>0&&WAITR.indexOf(c.st)>=0&&(c.cnt||0)>=lim&&c.next&&c.next<=t){c.st='ปฏิเสธงาน';c.next='';c.hist.push({d:t,ch:c.ch,st:'ปฏิเสธงาน',note:'ไม่ตอบหลังตามครบ '+lim+' ครั้ง (อัตโนมัติ)'});n++}});if(n){save();toast('ปฏิเสธงานอัตโนมัติ '+n+' รายการ (ไม่ตอบหลังตามครบ)')}}
+var _sw4=sweep;sweep=function(){autoRej();_sw4()};
+var _fr6=fuRow;fuRow=function(c){var o=_fr6(c),l=rejLim(c);if(!l||WAITR.indexOf(c.st)<0)return o;return o.replace(/ติดตามแล้ว (\d+) ครั้ง/,function(a,n){return 'ติดตามแล้ว '+n+'/'+l+' ครั้ง'})};
+var _qs2=queueShow;queueShow=function(){_qs2();var c=qList()[0];if(!c)return;var lim=rejLim(c);if(!lim||WAITR.indexOf(c.st)<0)return;var md=document.querySelector('#m .md');if(md)md.innerHTML=md.innerHTML.replace(/ติดตามแล้ว (\d+) ครั้ง/,function(a,n){return 'ติดตามแล้ว '+n+'/'+lim+' ครั้ง'+(+n>=lim?' · ถ้ายังไม่ตอบจะปฏิเสธงานอัตโนมัติ':'')})};
+var _ex2=expM;expM=function(){_ex2();var ma=document.querySelector('#m .md .ma');if(!ma)return;ma.insertAdjacentHTML('beforebegin','<div class="nm" style="margin:14px 0 4px">ปฏิเสธงานอัตโนมัติเมื่อไม่ตอบ</div><div class="mu" style="margin-bottom:6px">ตามครบกี่ครั้งแล้ว ถ้าถึงกำหนดตามอีกรอบและยังไม่ตอบ จะเปลี่ยนเป็น “ปฏิเสธงาน” ให้เอง · 0 = ปิด</div><div class="row" style="margin:3px 0"><span class="sp">PART 1</span><input id="rj_1" type="number" min="0" style="width:100px" value="'+rejLimP(1)+'"><span class="mu">ครั้ง</span></div><div class="row" style="margin:3px 0"><span class="sp">PART 2</span><input id="rj_2" type="number" min="0" style="width:100px" value="'+rejLimP(2)+'"><span class="mu">ครั้ง</span></div>');
+ var ok=$('#mok'),old=ok.onclick;ok.onclick=function(){var g=function(id,d){var v=document.getElementById(id).value.trim();return v===''?d:Math.max(0,parseInt(v,10)||0)};S.rejCfg={1:g('rj_1',3),2:g('rj_2',2)};old.call(this)}};
+var _sg6=sig;sig=function(){return _sg6()+JSON.stringify(S.rejCfg||null)};
+var _ch5=chunks;chunks=function(){var o=_ch5(),m=JSON.parse(o.s_misc);m.rejCfg=S.rejCfg||null;o.s_misc=JSON.stringify(m);return o};
+var _pl5=pullCloud;pullCloud=async function(){var r=await _pl5();if(r){try{r.C.rejCfg=JSON.parse(r.last.s_misc).rejCfg||undefined}catch(e){}}return r};
+var _ac5=applyC;applyC=function(C){_ac5(C);if(C.rejCfg)S.rejCfg=C.rejCfg;else delete S.rejCfg};
+var _mi5=mergeInto;mergeInto=function(r){_mi5(r);if(!r.C.rejCfg&&S.rejCfg)r.C.rejCfg=S.rejCfg;return r};
+render();
 </script></body></html>
